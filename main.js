@@ -57,17 +57,14 @@ viewer.addEventListener('close', () => {
 });
 
 const numbers = document.querySelector('.numbers-grid');
-const replay = document.querySelector('.number-replay');
 const counters = [...numbers.querySelectorAll('[data-count]')].map(element => ({
   element,
   start: Number(element.dataset.start ?? 0),
   end: Number(element.dataset.count)
 }));
-let counterFrame;
 
 function animateNumbers() {
   if (reducedMotion.matches) return;
-  cancelAnimationFrame(counterFrame);
   numbers.classList.add('is-counting');
   const started = performance.now();
 
@@ -79,26 +76,21 @@ function animateNumbers() {
     }
 
     if (progress < 1) {
-      counterFrame = requestAnimationFrame(draw);
+      requestAnimationFrame(draw);
     } else {
       numbers.classList.remove('is-counting');
     }
   }
 
-  counterFrame = requestAnimationFrame(draw);
+  requestAnimationFrame(draw);
 }
 
-if (!reducedMotion.matches) {
-  replay.hidden = false;
-  replay.addEventListener('click', animateNumbers);
+if (!reducedMotion.matches && 'IntersectionObserver' in window) {
+  const numbersObserver = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    numbersObserver.disconnect();
+    animateNumbers();
+  }, { threshold: .22 });
 
-  if ('IntersectionObserver' in window) {
-    const numbersObserver = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      numbersObserver.disconnect();
-      animateNumbers();
-    }, { threshold: .22 });
-
-    numbersObserver.observe(numbers);
-  }
+  numbersObserver.observe(numbers);
 }
